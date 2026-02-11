@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Banking | Login</title>
+    <style>
+        :root {
+            --forest-green: #228B22; 
+            --dark-slate: #2F4F4F;
+            --error-red: #D32F2F;
+            --bg-gray: #F0F4F0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .login-card {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        }
+
+        .bank-logo {
+            width: 190px;
+            height: auto;
+            margin-bottom: 30px;
+        }
+
+        #error-display {
+            display: none;
+            background-color: #FFEBEE;
+            color: var(--error-red);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            border: 1px solid var(--error-red);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--dark-slate);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #CCC;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        /* Button & Spinner Styles */
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--forest-green);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.3s;
+        }
+
+        button:disabled {
+            background-color: #88a088;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            display: none; /* Hidden by default */
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .footer-links {
+            margin-top: 20px;
+            font-size: 13px;
+        }
+
+        .footer-links a {
+            color: var(--forest-green);
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-card">
+    <img src="logo.png" alt="Bank Logo" class="bank-logo">
+
+    <div id="error-display"></div>
+    
+    <form id="loginForm">
+        <div class="form-group">
+            <label for="accountNumber">Account Number</label>
+            <input type="text" id="accountNumber" placeholder="Account number" required>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Enter Password" required>
+        </div>
+
+        <button type="submit" id="loginBtn">
+            <span id="btnText">Login</span>
+            <div class="spinner" id="spinner"></div>
+        </button>
+    </form>
+
+    <div class="footer-links">
+        <p>
+            <a href="#" onclick="showSimpleError(event, 'Reset service unavailable.')">Forgot Password?</a> 
+            | 
+            <a href="#" onclick="showSimpleError(event, 'Enrollment disabled.')">Enroll Now</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    const validAccounts = ["106985471", "106985472", "106985473", "106985474", "106985475", "106985476", "106985477", "106985478", "106985479"];
+    const masterPassword = "Jimmy1959";
+
+    const loginForm = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+    const btnText = document.getElementById('btnText');
+    const spinner = document.getElementById('spinner');
+    const errorBox = document.getElementById('error-display');
+
+    loginForm.addEventListener('submit', function(event) {
+        event.preventDefault(); 
+        
+        const accInput = document.getElementById('accountNumber').value;
+        const passInput = document.getElementById('password').value;
+
+        // 1. Hide previous errors and start loading state
+        errorBox.style.display = 'none';
+        loginBtn.disabled = true;
+        btnText.innerText = "Verifying...";
+        spinner.style.display = "block";
+
+        // 2. Artificial delay (3 seconds) to show the spinner
+        setTimeout(() => {
+            if (validAccounts.includes(accInput) && passInput === masterPassword) {
+                // Success
+                window.location.href = "otp.html";
+            } else {
+                // Reset button and show error
+                loginBtn.disabled = false;
+                btnText.innerText = "Login";
+                spinner.style.display = "none";
+                errorBox.innerText = "Invalid Account Number or Password.";
+                errorBox.style.display = 'block';
+            }
+        }, 3000); 
+    });
+
+    function showSimpleError(event, message) {
+        event.preventDefault();
+        errorBox.innerText = message;
+        errorBox.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>

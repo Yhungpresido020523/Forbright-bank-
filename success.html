@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction Successful | Secure Banking</title>
+    <style>
+        :root {
+            --forest-green: #228B22;
+            --dark-slate: #2F4F4F;
+            --bg-gray: #F4F7F6;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .success-card {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .checkmark-circle {
+            width: 80px;
+            height: 80px;
+            background: #e8f5e9;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 20px;
+            color: var(--forest-green);
+            font-size: 40px;
+            animation: scaleUp 0.5s ease-out;
+        }
+
+        @keyframes scaleUp {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        h2 { color: var(--dark-slate); margin-bottom: 5px; }
+        p { color: #666; font-size: 14px; margin-bottom: 25px; }
+
+        .receipt-box {
+            background: #f9f9f9;
+            border: 1px dashed #ddd;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: left;
+            margin-bottom: 25px;
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .label { color: #888; }
+        .value { color: var(--dark-slate); font-weight: 600; }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background-color: var(--forest-green);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            display: block;
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--forest-green);
+            border: 1px solid var(--forest-green);
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        @media print {
+            .btn-group { display: none; }
+            .success-card { box-shadow: none; border: 1px solid #eee; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="success-card">
+    <div class="checkmark-circle">✓</div>
+    <h2>Transfer Successful</h2>
+    <p>Your funds have been sent successfully.</p>
+
+    <div class="receipt-box" id="receipt">
+        <div class="receipt-row">
+            <span class="label">Recipient:</span>
+            <span class="value" id="disp-recipient">Loading...</span>
+        </div>
+        <div class="receipt-row">
+            <span class="label">Amount:</span>
+            <span class="value" id="disp-amount">$0.00</span>
+        </div>
+        <div class="receipt-row">
+            <span class="label">Reference ID:</span>
+            <span class="value" id="disp-ref">-------</span>
+        </div>
+        <div class="receipt-row">
+            <span class="label">Status:</span>
+            <span class="value" style="color: var(--forest-green);">Completed</span>
+        </div>
+        <div class="receipt-row">
+            <span class="label">Date:</span>
+            <span class="value" id="disp-date">--/--/----</span>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <a href="dashboard.html" class="btn-primary">Return to Dashboard</a>
+        <button class="btn-secondary" onclick="window.print()">Download Receipt</button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    // --- SUPABASE CONFIG ---
+    const _supabaseUrl = 'https://sdrvrgltxbnoviwdipsu.supabase.co';
+    const _supabaseKey = 'sb_publishable_JuMaa37sDz-4ZRP7a8-nHA_r_UNfmHR';
+    const supabaseClient = supabase.createClient(_supabaseUrl, _supabaseKey);
+
+    async function loadReceipt() {
+        try {
+            // Fetch the very last record added to the transactions table
+            const { data, error } = await supabaseClient
+                .from('transactions')
+                .select('recipient_name, amount, id, created_at')
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .single();
+
+            if (error) throw error;
+
+            if (data) {
+                // Update Recipient Name
+                document.getElementById('disp-recipient').innerText = data.recipient_name;
+
+                // Format and Update Amount
+                const formattedAmt = parseFloat(data.amount).toLocaleString('en-US', {
+                    style: 'currency',
+                    currency: 'USD'
+                });
+                document.getElementById('disp-amount').innerText = formattedAmt;
+
+                // Create Reference ID from the first part of the UUID
+                const shortId = data.id.split('-')[0].toUpperCase();
+                document.getElementById('disp-ref').innerText = `TRX-${shortId}`;
+
+                // Format and Update Date
+                const dateObj = new Date(data.created_at);
+                document.getElementById('disp-date').innerText = dateObj.toLocaleDateString() + " " + 
+                    dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            }
+        } catch (err) {
+            console.error("Error fetching data:", err.message);
+            document.getElementById('disp-recipient').innerText = "Data unavailable";
+        }
+    }
+
+    // Run the fetch once the page is ready
+    window.onload = loadReceipt;
+</script>
+
+</body>
+</html>

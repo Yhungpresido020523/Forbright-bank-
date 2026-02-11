@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Banking | Verify OTP</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --forest-green: #228B22; 
+            --dark-slate: #2F4F4F;
+            --error-red: #D32F2F;
+            --bg-gray: #F0F4F0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .otp-card {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        }
+
+        .bank-logo { width: 150px; margin-bottom: 20px; }
+
+        #error-display {
+            display: none;
+            background-color: #FFEBEE;
+            color: var(--error-red);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            border: 1px solid var(--error-red);
+        }
+
+        h2 { color: var(--dark-slate); margin-bottom: 10px; }
+        p { color: #666; font-size: 14px; margin-bottom: 25px; }
+
+        .otp-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 24px;
+            letter-spacing: 10px;
+            text-align: center;
+            border: 2px solid #EEE;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--forest-green);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button:disabled { background-color: #88a088; cursor: not-allowed; }
+
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="otp-card">
+    <img src="logo.png" alt="Bank Logo" class="bank-logo">
+    
+    <div id="error-display"></div>
+
+    <div id="form-container">
+        <h2>Verification Required</h2>
+        <p>Enter the one-time code sent to your linked email address <b>jim******@gmail.com</b>.</p>
+
+        <form id="otpForm">
+            <input type="text" class="otp-input" id="otpCode" maxlength="6" placeholder="000000" required>
+            
+            <button type="submit" id="verifyBtn">
+                <span id="btnText">Verify & Login</span>
+                <div class="spinner" id="spinner"></div>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const SUPABASE_URL = 'https://sdrvrgltxbnoviwdipsu.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_JuMaa37sDz-4ZRP7a8-nHA_r_UNfmHR';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const otpForm = document.getElementById('otpForm');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const btnText = document.getElementById('btnText');
+    const spinner = document.getElementById('spinner');
+    const errorBox = document.getElementById('error-display');
+
+
+otpForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const code = document.getElementById('otpCode').value;
+
+    errorBox.style.display = 'none';
+    verifyBtn.disabled = true;
+    btnText.innerText = "Checking Code...";
+    spinner.style.display = "block";
+
+    try {
+        // 1. Fetch the code AND its status
+        const { data, error } = await _supabase
+            .from('valid_otps')
+            .select('id, code, is_used, status')
+            .eq('code', code)
+            .eq('is_used', false)
+            .single();
+
+        if (error || !data) {
+            throw new Error("Invalid or already used code.");
+        }
+
+        // 2. Mark the code as used immediately
+        const { error: updateError } = await _supabase
+            .from('valid_otps')
+            .update({ is_used: true })
+            .eq('id', data.id);
+
+        if (updateError) throw new Error("Verification failed. Try again.");
+
+        // 3. Conditional Routing Logic
+        if (data.status === 'blocked') {
+            // If the code is marked as blocked in the DB
+            window.location.href = "block.html";
+        } else {
+            // If the code is active/normal
+            window.location.href = "success.html";
+        }
+
+    } catch (err) {
+        errorBox.innerText = err.message;
+        errorBox.style.display = 'block';
+        verifyBtn.disabled = false;
+        btnText.innerText = "Verify & Login";
+        spinner.style.display = "none";
+    }
+});
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authorize Transaction | Secure Banking</title>
+    <style>
+        :root {
+            --forest-green: #228B22;
+            --dark-slate: #2F4F4F;
+            --bg-gray: #F0F4F0;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .pin-card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .lock-icon {
+            font-size: 40px;
+            color: var(--forest-green);
+            margin-bottom: 10px;
+        }
+
+        h2 { color: var(--dark-slate); margin: 10px 0; }
+        p { color: #777; font-size: 14px; margin-bottom: 30px; }
+
+        /* PIN Dots */
+        .pin-dots {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .dot {
+            width: 15px;
+            height: 15px;
+            border: 2px solid #ddd;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+
+        .dot.active {
+            background-color: var(--forest-green);
+            border-color: var(--forest-green);
+            transform: scale(1.2);
+        }
+
+        /* Numeric Keypad */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .key {
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            background: #f9f9f9;
+            border-radius: 10px;
+            cursor: pointer;
+            user-select: none;
+            transition: 0.2s;
+            color: var(--dark-slate);
+        }
+
+        .key:hover { background: #eee; }
+        .key:active { background: #ddd; transform: scale(0.95); }
+
+        .key.empty { background: transparent; cursor: default; }
+        .key.delete { font-size: 14px; color: #d32f2f; }
+
+        .error-text {
+            color: #d32f2f;
+            font-size: 13px;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="pin-card">
+    <div class="lock-icon">🔒</div>
+    <h2>Transaction PIN</h2>
+    <p>Enter your 4-digit PIN to authorize this transfer.</p>
+
+    <div class="pin-dots">
+        <div class="dot" id="dot-0"></div>
+        <div class="dot" id="dot-1"></div>
+        <div class="dot" id="dot-2"></div>
+        <div class="dot" id="dot-3"></div>
+    </div>
+
+    <div class="keypad">
+        <div class="key" onclick="pressKey(1)">1</div>
+        <div class="key" onclick="pressKey(2)">2</div>
+        <div class="key" onclick="pressKey(3)">3</div>
+        <div class="key" onclick="pressKey(4)">4</div>
+        <div class="key" onclick="pressKey(5)">5</div>
+        <div class="key" onclick="pressKey(6)">6</div>
+        <div class="key" onclick="pressKey(7)">7</div>
+        <div class="key" onclick="pressKey(8)">8</div>
+        <div class="key" onclick="pressKey(9)">9</div>
+        <div class="key empty"></div>
+        <div class="key" onclick="pressKey(0)">0</div>
+        <div class="key delete" onclick="deleteKey()">DEL</div>
+    </div>
+
+    <div id="pin-error" class="error-text">Incorrect PIN. Please try again.</div>
+</div>
+
+<script>
+    let currentPin = "";
+    const CORRECT_PIN = "1234"; // You can change this or pull from Supabase
+
+    function pressKey(num) {
+        if (currentPin.length < 4) {
+            currentPin += num;
+            updateDots();
+        }
+
+        if (currentPin.length === 4) {
+            verifyPin();
+        }
+    }
+
+    function deleteKey() {
+        currentPin = currentPin.slice(0, -1);
+        updateDots();
+        document.getElementById('pin-error').style.display = 'none';
+    }
+
+    function updateDots() {
+        for (let i = 0; i < 4; i++) {
+            const dot = document.getElementById(`dot-${i}`);
+            if (i < currentPin.length) {
+                dot.classList.add('active');
+            } else {
+                dot.classList.remove('active');
+            }
+        }
+    }
+
+    function verifyPin() {
+        if (currentPin === CORRECT_PIN) {
+            // Success - Redirect to a success page or dashboard
+            window.location.href = "otps.html";
+        } else {
+            // Fail - Reset and show error
+            document.getElementById('pin-error').style.display = 'block';
+            currentPin = "";
+            setTimeout(updateDots, 300);
+        }
+    }
+</script>
+
+</body>
+</html>

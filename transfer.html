@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transfer Funds | Secure Banking</title>
+    <style>
+        :root {
+            --forest-green: #228B22;
+            --dark-slate: #2F4F4F;
+            --bg-gray: #F0F4F0;
+            --error-red: #D32F2F;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .transfer-card {
+            background: white;
+            padding: 30px 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 { color: var(--dark-slate); text-align: center; margin-bottom: 25px; }
+
+        #error-msg {
+            display: none;
+            color: var(--error-red);
+            background: #FFEBEE;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            text-align: center;
+            border: 1px solid var(--error-red);
+        }
+
+        .form-group { margin-bottom: 18px; position: relative; }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--forest-green); }
+
+        .account-status-area {
+            margin-top: 8px;
+            padding: 10px;
+            background-color: #fcfcfc;
+            border-left: 4px solid #ddd;
+            font-size: 14px;
+            display: none;
+            align-items: center;
+        }
+
+        .mini-spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(34, 139, 34, 0.2);
+            border-radius: 50%;
+            border-top-color: var(--forest-green);
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+        }
+
+        .btn-send {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--forest-green);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .btn-send:disabled { background-color: #88a088; cursor: not-allowed; }
+
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: var(--forest-green);
+            text-decoration: none;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="transfer-card">
+    <h2>Make a Transfer</h2>
+    <div id="error-msg"></div>
+    <form id="transferForm">
+        
+        <div class="form-group">
+            <label>Transfer Type</label>
+            <select id="transferType" required>
+                <option value="" disabled selected>Select Type</option>
+                <option value="Savings">Savings Account</option>
+                <option value="Checking">Checking Account</option>
+                <option value="Wire">Wire Transfer</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Destination Bank</label>
+            <select id="destBank" required>
+                <option value="" disabled selected>Select Bank</option>
+                <option value="Apex Trust Bank">Apex Trust Bank</option>
+                <option value="Chase Bank">Chase Bank</option>
+                <option value="Wells Fargo">Wells Fargo</option>
+                <option value="Western Union International Bank">Western Union International Bank</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Recipient Account Number</label>
+            <input type="text" id="accNumber" maxlength="20" placeholder="Enter Account Number" required>
+            <div id="accStatusBox" class="account-status-area">
+                <div class="mini-spinner" id="lookupSpinner"></div>
+                <span id="statusText">Verifying...</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Amount ($)</label>
+            <input type="text" id="amount" placeholder="0.00" required>
+            <div id="liveBalanceText" style="font-size: 11px; text-align: right; color: #888; margin-top: 4px;">Connecting to secure vault...</div>
+        </div>
+
+        <button type="submit" class="btn-send" id="sendBtn">
+            <span id="btnText">Confirm Transfer</span>
+            <div class="spinner" id="spinner"></div>
+        </button>
+    </form>
+    <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+// --- SUPABASE CONFIG ---
+const _supabaseUrl = 'https://sdrvrgltxbnoviwdipsu.supabase.co';
+const _supabaseKey = 'sb_publishable_JuMaa37sDz-4ZRP7a8-nHA_r_UNfmHR';
+const supabaseClient = supabase.createClient(_supabaseUrl, _supabaseKey);
+
+let CURRENT_BALANCE = 0;
+
+// Authorized list
+const authorizedRecipients = [
+    { acc: "WUIB0447335872986311", name: "Kunming Shun Cheng Store" },
+    { acc: "WUIB0474553892681130", name: "Xinyue Hongyu Co. Ltd." }
+];
+
+// Elements
+const amountInput = document.getElementById('amount');
+const accNumberInput = document.getElementById('accNumber');
+const accStatusBox = document.getElementById('accStatusBox');
+const statusText = document.getElementById('statusText');
+const lookupSpinner = document.getElementById('lookupSpinner');
+const balanceDisplay = document.getElementById('liveBalanceText');
+const errorMsg = document.getElementById('error-msg');
+
+// 1. DYNAMIC COMMA FORMATTING
+amountInput.addEventListener('input', function(e) {
+    let value = e.target.value.replace(/[^\d.]/g, ''); 
+    if (value) {
+        let parts = value.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        e.target.value = parts.join('.');
+    }
+});
+
+amountInput.addEventListener('blur', function(e) {
+    let value = e.target.value.replace(/,/g, '');
+    if (value && !isNaN(value)) {
+        e.target.value = parseFloat(value).toLocaleString('en-US', {
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+        });
+    }
+});
+
+// 2. FETCH BALANCE
+async function fetchLiveBalance() {
+    const { data } = await supabaseClient.from('accounts').select('balance').eq('full_name', 'JAMES').single();
+    if (data) {
+        CURRENT_BALANCE = parseFloat(data.balance);
+        balanceDisplay.innerText = `Available Balance: $${CURRENT_BALANCE.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+    }
+}
+
+// 3. SMART VERIFICATION (Auto-Lookup)
+accNumberInput.addEventListener('input', function() {
+    const acc = this.value.trim();
+    
+    // Only verify if user has typed a significant amount of the account number
+    if (acc.length >= 10) {
+        accStatusBox.style.display = 'flex';
+        accStatusBox.style.borderLeftColor = "#ddd"; // Neutral while loading
+        lookupSpinner.style.display = 'block';
+        statusText.innerText = "Verifying recipient...";
+        statusText.style.color = "#555";
+
+        // Artificial delay for realism
+        clearTimeout(window.lookupTimer);
+        window.lookupTimer = setTimeout(() => {
+            const recipient = authorizedRecipients.find(r => r.acc === acc);
+            lookupSpinner.style.display = 'none';
+            
+            if (recipient) {
+                accStatusBox.style.borderLeftColor = "var(--forest-green)";
+                statusText.innerText = ` ${recipient.name}`;
+                statusText.style.color = "var(--forest-green)";
+            } else {
+                accStatusBox.style.borderLeftColor = "var(--error-red)";
+                statusText.innerText = "Account not found";
+                statusText.style.color = "var(--error-red)";
+            }
+        }, 1000);
+    } else {
+        accStatusBox.style.display = 'none';
+    }
+});
+
+// 4. FINAL SUBMISSION
+document.getElementById('transferForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const rawAmount = amountInput.value.replace(/,/g, '');
+    const amountValue = parseFloat(rawAmount);
+    const recipient = authorizedRecipients.find(r => r.acc === accNumberInput.value.trim());
+
+    if (!recipient) {
+        errorMsg.innerText = "Invalid recipient. Please check the account number.";
+        errorMsg.style.display = 'block';
+        return;
+    }
+
+    if (amountValue > CURRENT_BALANCE) {
+        errorMsg.innerText = "Insufficient balance for this transfer.";
+        errorMsg.style.display = 'block';
+        return;
+    }
+
+    errorMsg.style.display = 'none';
+    localStorage.setItem('pendingTransferAmount', amountValue);
+    
+    document.getElementById('sendBtn').disabled = true;
+    document.getElementById('btnText').innerText = "Securing Connection...";
+    document.getElementById('spinner').style.display = "block";
+
+    setTimeout(() => {
+        window.location.href = "pin.html";
+    }, 2000);
+});
+
+window.onload = fetchLiveBalance;
+</script>
+
+</body>
+</html>
